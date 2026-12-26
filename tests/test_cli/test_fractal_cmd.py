@@ -55,7 +55,7 @@ __all__ = [
 
 # the skills both agents receive (fractal ships its own; wiki ships via the
 # plasma-wiki dependency, installed alongside)
-_SKILLS = ('fractal', 'wiki')
+_SKILLS = ('desktop-agentloop', 'fractal', 'wiki')
 
 # a commit report log entry's banner: the UTC instant, then the stamp -- the
 # new sha, 'no commit', or 'failed'

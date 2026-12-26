@@ -1,0 +1,7 @@
+{
+  "agent": "pi",
+  "max_iters": 1,
+  "max_children": 0,
+  "step_retries": 0,
+  "sync": false
+}

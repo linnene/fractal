@@ -67,6 +67,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import uuid
 from collections.abc import Iterator
@@ -74,6 +75,7 @@ from typing import Any, Optional
 
 import pytest
 
+from fractal import desktop
 from fractal.core.loop import _SETUP_FAIL_CAP
 from fractal.core.node import Node
 from tests._helpers import _git, _kill_tagged
@@ -94,6 +96,7 @@ __all__ = [
     'test_sync_runs_before_every_step',
     'test_continuous_reuses_one_session_and_detached_never_resumes',
     'test_new_dialects_thread_sessions_through_the_loop',
+    'test_desktop_handoff',
     'test_effort_rides_frontmatter_over_the_node_default',
     'test_continue_mode_injects_continue_doc',
     'test_max_iters_is_per_run_budget_across_continues',
@@ -208,6 +211,9 @@ fi
 # working directory, and the claude config home it was handed (if any)
 N=$(( $(cat "$CAPTURE_DIR/counter" 2>/dev/null || echo 0) + 1 ))
 echo "$N" > "$CAPTURE_DIR/counter"
+if [[ "$N" == 1 && -n "$STUB_ASSIGNMENT" ]]; then
+    fractal radio reply "$STUB_ASSIGNMENT" 'private evidence' > "$CAPTURE_DIR/reply" || exit 2
+fi
 echo "$SELF" > "$CAPTURE_DIR/agent_$N.txt"
 pwd > "$CAPTURE_DIR/cwd_$N.txt"
 printf '%s' "${CLAUDE_CONFIG_DIR:-}" > "$CAPTURE_DIR/claude_config_$N.txt"
@@ -741,6 +747,125 @@ def test_new_dialects_thread_sessions_through_the_loop(
             assert calls[1]['prompt']
         else:
             assert calls[2]['session'] == f'{resume_flag}{sessions[0]}'
+
+
+@pytest.mark.parametrize('agent', ['pi', 'claude'])
+def test_desktop_handoff(
+    repo: dict,
+    agent: str,
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A real node loop with a stub worker delivers once via a local SSH stand-in."""
+    root = tmp_path / 'project'
+    root.mkdir()
+    _git(root, 'init', '-b', 'main')
+    _git(root, 'config', 'user.name', 'operator')
+    _git(root, 'config', 'user.email', 'operator@example.invalid')
+    shutil.copytree(
+        _worktree_root() / 'examples' / 'desktop-agentloop', root / 'templates'
+    )
+    shutil.copytree(repo['root'] / 'wiki', root / 'wiki')
+    _git(root, 'add', 'templates', 'wiki')
+    _git(root, 'commit', '-m', 'seed')
+    pin = _git(root, 'rev-parse', 'HEAD').stdout.strip()
+    assert _run(root, 'init').returncode == 0
+    role = 'reviewer' if agent == 'pi' else 'developer'
+    init = _run(
+        root,
+        'node',
+        'init',
+        f'handoff_{agent}',
+        '--local',
+        '--template',
+        f'templates/{role}',
+        '--pin',
+        pin,
+        '--set',
+        'task="test"',
+    )
+    assert init.returncode == 0, init.stderr
+    branch = f'main.handoff_{agent}'
+    node = {'worktree': root / '.worktrees' / branch}
+    seed = _run(node['worktree'], 'commit', 'configure worker', '--init')
+    assert seed.returncode == 0, seed.stderr
+    assert _git(node['worktree'], 'rev-parse', 'HEAD^').stdout.strip() == pin
+    sent = _run(
+        root,
+        'radio',
+        'send',
+        '--node',
+        branch,
+        '--subject',
+        'TASK test',
+        '--priority',
+        '5',
+        'private task',
+    )
+    assert sent.returncode == 0, sent.stderr
+    assignment, target = sent.stdout.split()
+    assert target == branch
+    monkeypatch.setenv('STUB_ASSIGNMENT', assignment)
+    capture = f'handoff_{agent}'
+    calls, result = _run_loop(repo, node, capture_name=capture)
+    assert result.returncode == 0, result.stderr
+    assert len(calls) == 1
+    assert calls[1]['agent'] == agent
+    assert pin in calls[1]['prompt']
+    assert 'TASK test' in calls[1]['prompt']
+    reply = (repo['root'] / f'capture_{capture}' / 'reply').read_text().strip()
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('PATH', f'{tmp_path}{os.pathsep}{os.environ["PATH"]}')
+    ssh = tmp_path / 'ssh'
+    ssh.write_text('#!/bin/bash\nexec /bin/sh -c "${!#}"\n')
+    ssh.chmod(0o700)
+    queue = tmp_path / 'codex'
+    receipt = str(uuid.uuid4())
+    queue.write_text(
+        '#!/bin/bash\n[[ "$1" == queue && "$2" == --thread && "$4" == --message ]] || exit 1\n'
+        'echo "$5" >> "$HOME/events"\n'
+        f'echo "Queued message {receipt} for thread $3."\n'
+    )
+    queue.chmod(0o700)
+    thread = str(uuid.uuid4())
+    args = [
+        'watch',
+        '--host',
+        'fixture',
+        '--worktree',
+        str(node['worktree']),
+        '--remote-python',
+        sys.executable,
+        '--node',
+        branch,
+        '--assignment',
+        assignment,
+        '--timeout',
+        '0',
+        '--agent',
+        agent,
+    ]
+    # Exercise the standalone file as well as the installed worker module.
+    preview = subprocess.run(
+        [sys.executable, '-I', desktop.__file__, *args],
+        capture_output=True,
+        text=True,
+        timeout=40,
+        check=True,
+    )
+    assert json.loads(preview.stdout)['reply'] == reply
+    assert not (tmp_path / 'events').exists()
+    args.extend(['--deliver', '--thread', thread, '--codex', str(queue)])
+    assert desktop.main(args) == 0
+    assert desktop.main(args) == 1
+    events = (tmp_path / 'events').read_text().splitlines()
+    assert len(events) == 1
+    assert reply in events[0]
+    assert 'completed' in events[0]
+    assert 'private' not in events[0]
+    consume = ['consume', '--assignment', assignment, '--thread', thread]
+    assert desktop.main(consume) == 0
+    assert desktop.main(consume) == 1
 
 
 def test_effort_rides_frontmatter_over_the_node_default(repo: dict) -> None:

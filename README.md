@@ -10,6 +10,10 @@
 
 Hierarchical agent loops with recursive self-organization.
 
+This fork includes [Desktop AgentLoop](examples/desktop-agentloop/README.md)
+for an existing desktop Codex operator, Claude Code development and independent
+review with the original Pi CLI. The optional relay starts only on request.
+
 In a fractal, autonomous agent loops arrange themselves into a tree: a node
 iterates toward a goal in its own `git worktree` and spawns child nodes for
 separable subtasks, so the tree grows to fit the problem rather than a fixed

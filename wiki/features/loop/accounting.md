@@ -62,3 +62,19 @@ and subscriptions but all history rows persist. Cost figures on an active row
 are provisional -- only a terminal registry status makes a run's figure final.
 The `fractal node` CLI surfaces the ledger (status, cost, and time remaining)
 without touching the rows directly.
+
+## Desktop handoff
+
+The optional `fractal/core/handoff.py` observer reads the latest direct Root
+assignment and the associated run in one snapshot. Live observation uses
+Linux filesystem notifications. A terminal row can trigger a notice even
+when the loop exits quietly. The notice carries a reply ID only for a single
+direct reply within the run. It leaves Radio read state untouched. See
+[[features/radio/reactions_and_replies]] for reply routing.
+
+`fractal/desktop.py` defaults to preview. Delivery pins one desktop thread
+and commits the claim before calling the local queue. A held assignment can
+transfer to another thread. Generation checks fence stale watchers. An
+uncertain attempt needs reconciliation. The operator still checks the
+process, assignment, evidence and current authority before acting. The
+workflow and limits are in `examples/desktop-agentloop/README.md`.
