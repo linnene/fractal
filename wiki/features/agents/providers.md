@@ -7,7 +7,7 @@ desc: |
   node's claude session reads, and when codex's in-turn error frames recover
   after a clean exit.
 created: 2026-07-21T05:04:16Z
-updated: 2026-12-09T00:56:02Z
+updated: 2026-12-26T05:00:14Z
 ---
 
 # features/agents/providers
@@ -18,9 +18,9 @@ updated: 2026-12-09T00:56:02Z
 
 ## Supported backends
 
-Seven provider backends ship in `fractal/impl/`, one module per provider, each
+Eight provider backends ship in `fractal/impl/`, one module per provider, each
 registered in `fractal/core/agent.py` under its base command word: `claude`,
-`codex`, `agy`, `grok`, `muse`, `opencode`, and `omp`. The base command is the
+`codex`, `agy`, `grok`, `muse`, `opencode`, `omp`, and `pi`. The base command is the
 backend's identity everywhere: the executable word, the DB agent column, the
 session-map key, and the stem of the node's per-agent config directory (e.g.
 `.claude`).
@@ -41,6 +41,24 @@ over them is refused); whether it accepts a hard per-step budget flag; whether
 its stream marks when the agent takes and hands off control (`reports_progress`:
 claude), which arms the no-progress watchdog; and whether it emits one result
 frame per step (opencode) rather than one terminal result per turn.
+
+## Original Pi
+
+Select `--agent pi` for `@earendil-works/pi-coding-agent` 1.0.4. Install
+the CLI on the worker host and supply its provider configuration there.
+Pi reads the prompt on stdin and keeps settings and transcripts in the
+node's ignored `.pi/` directory. Check existing trees' Git excludes for
+`.pi/` and `pi.err` before use. No personal login files are linked.
+The launch disables MCP and extensions and ignores trust-gated project
+files. Pi still has shell access. Use a restricted account or container
+when the reviewer needs enforced isolation.
+
+Pi resumes and forks by exact transcript path. A missing, ambiguous or
+mismatched transcript fails closed. Pi reports per-turn costs including
+retries and does not enforce a hard dollar limit. `agent_end` can precede
+automatic recovery. A successful stream requires the final assistant
+stop, a non-retrying end and `agent_settled`. The separate `omp` backend
+uses its own session and completion protocol.
 
 ## The registry
 
@@ -69,7 +87,7 @@ that tree. See [[features/agents/extending]] for the full extension seam.
 A backend may list *provider routes* — alternate API endpoints beside the
 vendor-native one. An empty route list means the backend has no route axis;
 `None` always means the vendor-native endpoint. `claude` and `codex` each
-support one route, `openrouter`; `agy`, `grok`, `muse`, `opencode`, and `omp`
+support one route, `openrouter`; `agy`, `grok`, `muse`, `opencode`, `omp`, and `pi`
 are route-less.
 
 The bound route is validated at the spawn verbs: asking for a route the backend

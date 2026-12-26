@@ -6,7 +6,7 @@ desc: |
   the model its own configuration defaults to, and how the served model is
   recorded off the stream.
 created: 2026-07-21T05:04:16Z
-updated: 2026-12-03T01:43:34Z
+updated: 2026-12-26T05:00:14Z
 ---
 
 # features/agents/models_and_effort
@@ -44,6 +44,7 @@ Each backend translates the same two overrides into its own CLI dialect:
 | `muse`     | `--model`  | `--reasoning-effort`                |
 | `opencode` | `-m`       | `--variant` (a model variant)       |
 | `omp`      | `--model`  | `--thinking` (a thinking level)     |
+| `pi`       | `--model`  | `--thinking` (a thinking level)     |
 
 For claude the effort flag outranks the settings-file effort level, and it is
 the only effort channel fractal uses -- the `CLAUDE_CODE_EFFORT_LEVEL` env knob

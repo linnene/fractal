@@ -51,6 +51,7 @@ _AGENTS: dict[str, Union[str, type[Agent]]] = {
     'muse': 'fractal.impl.muse:MuseAgent',
     'opencode': 'fractal.impl.opencode:OpencodeAgent',
     'omp': 'fractal.impl.omp:OmpAgent',
+    'pi': 'fractal.impl.pi:PiAgent',
 }
 
 # names claimed by register() -- explicit registrations win over the hook file

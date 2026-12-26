@@ -5,16 +5,16 @@ desc: |
   worktree-per-node design, the agent-provider seam, the central per-tree
   database, and the package layout.
 created: 2026-07-21T04:35:35Z
-updated: 2026-12-03T01:43:34Z
+updated: 2026-12-26T05:00:14Z
 ---
 
 # architecture
 
 [[_index|..]]
 
-[[architecture/agent_providers|agent_providers]]: The core/impl agent-provider
-seam: what the agent base class owns, the provider name registry, and how the
-backend modules for claude, codex, agy, grok, muse, opencode, and omp slot in.
+[[architecture/agent_providers|agent_providers]]: The core/impl agent-provider seam: what the agent base class owns, the
+provider name registry, and how the backend modules for claude, codex,
+agy, grok, muse, opencode, omp, and pi slot in.
 
 [[architecture/database|database]]: The central per-tree SQLite database: where
 it lives, how every node resolves it, the WAL discipline, row ownership, what

@@ -98,7 +98,7 @@ def registry(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 
 def test_supported_defaults_to_the_shipped_backends() -> None:
-    """The registry ships the seven provider backends, registration order."""
+    """The registry lists the shipped backends in registration order."""
     assert agent.supported() == (
         'claude',
         'codex',
@@ -107,6 +107,7 @@ def test_supported_defaults_to_the_shipped_backends() -> None:
         'muse',
         'opencode',
         'omp',
+        'pi',
     )
 
 
@@ -124,6 +125,7 @@ def test_register_and_resolve_an_injected_backend(
         'muse',
         'opencode',
         'omp',
+        'pi',
         'sample',
     )
 
@@ -174,6 +176,7 @@ def test_deployment_hook_file_overrides_a_default(
         'muse',
         'opencode',
         'omp',
+        'pi',
     )
 
 

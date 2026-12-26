@@ -3,9 +3,9 @@ name: architecture/agent_providers
 desc: |
   The core/impl agent-provider seam: what the agent base class owns, the
   provider name registry, and how the backend modules for claude, codex,
-  agy, grok, muse, opencode, and omp slot in.
+  agy, grok, muse, opencode, omp, and pi slot in.
 created: 2026-07-21T04:47:26Z
-updated: 2026-12-20T01:36:34Z
+updated: 2026-12-26T05:00:14Z
 ---
 
 # architecture/agent_providers
@@ -32,7 +32,7 @@ owns:
   environment overlay, an optional caller-minted session id, the mode the launch
   reaches that session in (fresh, resume, or fork), which tells a consumer
   whether it continues the session's spend, and the text the launch feeds the
-  process on standard input. Claude, codex, and agy put their prompt in that
+  process on standard input. Claude, codex, agy, and pi put their prompt in that
   text (agy's as a stream-json user frame), since a process's argv is readable
   by anything that lists the host's processes; grok, muse, opencode, and omp
   pass it in argv. Backends contribute only their reserved provider keys to the
@@ -109,6 +109,7 @@ subclass:
 - **opencode** — the opencode CLI; reports per-step cost and emits a result
   frame per step rather than one per turn.
 - **omp** — the Oh My Pi CLI.
+- **pi** — the original Pi coding agent CLI.
 
 A new provider slots in as one new `fractal/impl/` module registered in
 `fractal/core/agent.py` — no other package changes. Operator-facing provider

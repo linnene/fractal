@@ -380,6 +380,22 @@ elif [[ "$SELF" == "grok" ]]; then
     [[ -n "$SID" ]] || SID=$(uuidgen | tr '[:upper:]' '[:lower:]')
     printf '{"type":"text","data":"ok"}\\n'
     printf '{"type":"end","stopReason":"EndTurn","sessionId":"%s","usage":{"input_tokens":10,"cache_read_input_tokens":0,"output_tokens":2,"reasoning_tokens":0,"total_tokens":12},"num_turns":1,"modelUsage":{}}\\n' "$SID"
+elif [[ "$SELF" == "pi" ]]; then
+    cat > "$CAPTURE_DIR/prompt_$N.txt"
+    if [[ -n "$SESSION" ]]; then
+        FILE="${SESSION#--session }"
+        [[ -f "$FILE" ]] || exit 2
+        SID="${FILE##*_}"
+        SID="${SID%.jsonl}"
+    else
+        SID=$(uuidgen | tr '[:upper:]' '[:lower:]')
+        mkdir -p "$PI_CODING_AGENT_DIR/sessions"
+        FILE="$PI_CODING_AGENT_DIR/sessions/test_$SID.jsonl"
+        printf '{"type":"session","id":"%s"}\\n' "$SID" > "$FILE"
+    fi
+    cat "$FILE"
+    printf '{"type":"turn_end","message":{"role":"assistant","stopReason":"stop","model":"review","usage":{"cost":{"total":%s}}}}\\n' "${STUB_COST:-0.001}"
+    printf '{"type":"agent_end","willRetry":false}\\n{"type":"agent_settled"}\\n'
 elif [[ "$SELF" == "omp" ]]; then
     # omp: omp -p --mode json ... <PROMPT> -- the prompt is the final arg; the
     # agent mints a uuidv7 session (session header) unless -r resumes one
@@ -553,7 +569,7 @@ def repo(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     # one recording stub, installed under every agent name
     bindir = root / 'bin'
     bindir.mkdir()
-    for name in ('claude', 'codex', 'agy', 'grok', 'muse', 'opencode', 'omp'):
+    for name in ('claude', 'codex', 'agy', 'grok', 'muse', 'opencode', 'omp', 'pi'):
         agent = bindir / name
         agent.write_text(_AGENT_STUB, encoding='utf-8')
         agent.chmod(0o755)
@@ -670,6 +686,7 @@ def test_continuous_reuses_one_session_and_detached_never_resumes(
         ('muse', '--session-id '),
         ('opencode', '--session '),
         ('omp', '-r '),
+        ('pi', '--session '),
     ],
 )
 def test_new_dialects_thread_sessions_through_the_loop(
@@ -718,7 +735,12 @@ def test_new_dialects_thread_sessions_through_the_loop(
         assert len(sessions) == 2
         assert sessions[0]
         assert sessions[0] == sessions[1]
-        assert calls[2]['session'] == f'{resume_flag}{sessions[0]}'
+        if agent == 'pi':
+            assert calls[2]['session'].startswith(resume_flag)
+            assert calls[2]['session'].endswith(f'/test_{sessions[0]}.jsonl')
+            assert calls[1]['prompt']
+        else:
+            assert calls[2]['session'] == f'{resume_flag}{sessions[0]}'
 
 
 def test_effort_rides_frontmatter_over_the_node_default(repo: dict) -> None:

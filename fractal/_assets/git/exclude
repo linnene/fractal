@@ -46,6 +46,7 @@ headless.log
 .muse/
 .opencode/
 .omp/
+.pi/
 
 # System skills
 **/skills/.system/
@@ -58,6 +59,7 @@ grok.err
 muse.err
 opencode.err
 omp.err
+pi.err
 
 # Setup log
 setup.log
